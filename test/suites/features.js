@@ -317,4 +317,22 @@ module.exports = async function (browser, B) {
     check(B, 'import com ids node-* renderiza os dois nós e resolve lookups', r.nodes === 2 && r.svgs === 1 && !r.errA && !r.errB && r.pos === '80|80px', r);
     await p.close();
   } catch (e) { check(B, 'execução', false, e.message.split('\n')[0]); }
+
+  // dispatch() propagates a throwing listener and skips the rest of the
+  // listener list — host apps must isolate their own handlers or one
+  // fault aborts the render/addNode call site mid-loop
+  try {
+    const p = await page(browser);
+    const r = await p.evaluate(() => {
+      const df = new Drawflow(document.getElementById('d')); df.start();
+      let second = 0;
+      df.on('nodeCreated', () => { throw new Error('boom'); });
+      df.on('nodeCreated', () => { second++; });
+      let threw = false, added = null;
+      try { added = df.addNode('a', 1, 1, 50, 50, 'a', {}, 'A'); } catch (e) { threw = true; }
+      return { threw, second, added };
+    });
+    check(B, 'dispatch propaga throw de listener e pula os seguintes', r.threw === true && r.second === 0 && r.added === null, r);
+    await p.close();
+  } catch (e) { check(B, 'execução', false, e.message.split('\n')[0]); }
 };
