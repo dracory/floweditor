@@ -305,7 +305,19 @@ export default class Drawflow {
 
   // Methods accept the node id as 5, '5' or 'node-5'
   nodeKey(id) {
-    return String(id).replace(/^node-/, '');
+    const raw = String(id);
+    if (!raw.startsWith('node-')) {
+      return raw;
+    }
+    // A model id may itself start with 'node-': an exact data key wins
+    // over stripping the DOM element prefix (DOM ids are 'node-'+key).
+    const editor = this.drawflow.drawflow;
+    for (const moduleName of Object.keys(editor)) {
+      if (Object.prototype.hasOwnProperty.call(editor[moduleName].data, raw)) {
+        return raw;
+      }
+    }
+    return raw.slice(5);
   }
 
   nodeElementId(id) {

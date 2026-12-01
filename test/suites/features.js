@@ -263,4 +263,58 @@ module.exports = async function (browser, B) {
     check(B, 'sanitize_html desligado por padrão; export guarda o HTML original', r.plainDefault === null && r.kept, r);
     await p.close();
   } catch (e) { check(B, 'execução', false, e.message.split('\n')[0]); }
+
+  // Backend ids starting with 'node-': the model keeps them verbatim, so
+  // nodeKey must not strip the prefix — a getNodeFromId inside nodeCreated
+  // used to miss and throw, aborting the render loop after the first node
+  try {
+    const p = await page(browser);
+    const r = await p.evaluate(() => {
+      const df = new Drawflow(document.getElementById('d')); df.start();
+      // Host apps supply their own ids through getUuid (nodeadmin pattern)
+      const queue = ['node-a', 'node-b'];
+      df.useuuid = true;
+      df.getUuid = () => queue.shift();
+      const errors = [];
+      df.on('nodeCreated', id => { try { df.getNodeFromId(id); } catch (e) { errors.push(e.message); } });
+      const idA = df.addNode('a', 1, 1, 50, 50, 'a', {}, 'A');
+      const idB = df.addNode('b', 1, 1, 300, 50, 'b', {}, 'B');
+      df.addConnection(idA, idB, 'output_1', 'input_1');
+      const data = df.export().drawflow.Home.data;
+      return {
+        idA, idB, errors,
+        keys: Object.keys(data),
+        domA: !!document.getElementById('node-node-a'),
+        domB: !!document.getElementById('node-node-b'),
+        byModelId: df.getNodeFromId('node-a').name,
+        byDomId: df.getNodeFromId('node-node-b').name,
+        connections: data['node-a'].outputs.output_1.connections.length,
+        svgs: document.querySelectorAll('.connection').length,
+      };
+    });
+    check(B, 'ids node-a/node-b: dois addNode não abortam o render', r.idA === 'node-a' && r.idB === 'node-b' && r.keys.join() === 'node-a,node-b' && r.domA && r.domB, r);
+    check(B, 'getNodeFromId aceita id do modelo e id do DOM com prefixo node-', r.errors.length === 0 && r.byModelId === 'a' && r.byDomId === 'b' && r.connections === 1 && r.svgs === 1, r);
+    await p.close();
+  } catch (e) { check(B, 'execução', false, e.message.split('\n')[0]); }
+
+  // Same collision through import(): model keys 'node-*' resolve and draw
+  try {
+    const p = await page(browser);
+    const r = await p.evaluate(() => {
+      const df = new Drawflow(document.getElementById('d')); df.start();
+      const out = o => ({ output_1: { connections: o } });
+      df.import({ drawflow: { Home: { data: {
+        'node-a': node('node-a', {}, out([{ node: 'node-b', output: 'input_1' }]), 50, 50),
+        'node-b': node('node-b', { input_1: { connections: [{ node: 'node-a', input: 'output_1' }] } }, {}, 300, 50) } } } });
+      const errors = p => { try { df.getNodeFromId(p); return null; } catch (e) { return e.message; } };
+      return {
+        nodes: document.querySelectorAll('.drawflow-node').length,
+        svgs: document.querySelectorAll('.connection').length,
+        errA: errors('node-a'), errB: errors('node-node-b'),
+        pos: (() => { df.setNodePosition('node-a', 80, 60); return df.export().drawflow.Home.data['node-a'].pos_x + '|' + document.getElementById('node-node-a').style.left; })(),
+      };
+    });
+    check(B, 'import com ids node-* renderiza os dois nós e resolve lookups', r.nodes === 2 && r.svgs === 1 && !r.errA && !r.errB && r.pos === '80|80px', r);
+    await p.close();
+  } catch (e) { check(B, 'execução', false, e.message.split('\n')[0]); }
 };
