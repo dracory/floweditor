@@ -84,8 +84,14 @@ export default class Drawflow {
     // Optional: function(html) => html. Cleans the HTML of nodes before it is written into the page
     // (addNode and import), for flows that come from untrusted sources. Ex: html => DOMPurify.sanitize(html)
     this.sanitize_html = null;
-    // Grid size for dragged nodes (0: no grid), and limits { min_x, min_y, max_x, max_y } (any of them)
-    this.snap_grid = 0;
+    // Grid size for dragged nodes (0: no grid), and limits { min_x, min_y, max_x, max_y } (any of them).
+    // snap_grid is a property: setting it also toggles the dotted canvas
+    // grid so users see what nodes snap to (Node-RED style).
+    this._snap_grid = 0;
+    Object.defineProperty(this, 'snap_grid', {
+      get: () => this._snap_grid,
+      set: (v) => { this._snap_grid = v; this.updateGrid(); }
+    });
     this.node_bounds = null;
     // Ctrl/Shift + click and Shift + drag on the canvas select several nodes
     this.multiselect = false;
@@ -148,6 +154,8 @@ export default class Drawflow {
     this.precanvas.classList.add("drawflow");
     this.container.appendChild(this.precanvas);
     this.createArrowMarkers();
+    // A snap_grid assigned before start() renders its backdrop now
+    this.updateGrid();
     this.container.classList.toggle("drawflow-vertical", this.connection_direction === 'vertical');
 
     /* Mouse and Touch Actions */

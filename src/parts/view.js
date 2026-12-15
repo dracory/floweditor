@@ -19,6 +19,7 @@ export default {
     this.canvas_y = (this.canvas_y / this.zoom_last_value) * this.zoom;
     this.zoom_last_value = this.zoom;
     this.precanvas.style.transform = "translate("+this.canvas_x+"px, "+this.canvas_y+"px) scale("+this.zoom+")";
+    this.updateGrid();
   },
 
   zoom_in() {
@@ -51,6 +52,28 @@ export default {
     this.canvas_y = y;
     this.dispatch('translate', { x: x, y: y });
     this.precanvas.style.transform = "translate("+this.canvas_x+"px, "+this.canvas_y+"px) scale("+this.zoom+")";
+    this.updateGrid();
+  },
+
+  // Dotted background grid (Node-RED style), enabled by snap_grid > 0.
+  // The dots live in canvas space: size scales with zoom and the origin
+  // tracks the pan, so a node dropped on a dot stays on a dot at any
+  // zoom level. Positions come from the rendered rects — correct for any
+  // transform-origin the zoom math uses.
+  updateGrid() {
+    if (!this.container) return;
+    if (!(this._snap_grid > 0) || !this.precanvas) {
+      this.container.classList.remove('drawflow-grid');
+      return;
+    }
+    this.container.classList.add('drawflow-grid');
+    const size = this._snap_grid * this.zoom;
+    const rect = this.precanvas.getBoundingClientRect();
+    const crect = this.container.getBoundingClientRect();
+    const sx = rect.left - crect.left;
+    const sy = rect.top - crect.top;
+    this.container.style.backgroundSize = size + 'px ' + size + 'px';
+    this.container.style.backgroundPosition = (sx % size) + 'px ' + (sy % size) + 'px';
   },
 
   // Edge auto-pan: while dragging a node or a wire, a pointer held near the

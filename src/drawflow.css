@@ -437,3 +437,10 @@
   white-space: nowrap;
   pointer-events: none;
 }
+
+/* Snap grid backdrop: shown when snap_grid > 0 (see updateGrid).
+   Size and position are set inline per zoom/pan. */
+.parent-drawflow.drawflow-grid {
+  background-image: radial-gradient(circle, var(--drawflow-grid-color, rgba(128, 128, 128, 0.35)) 1px, transparent 1.5px);
+  background-repeat: repeat;
+}
