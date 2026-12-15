@@ -21,6 +21,10 @@ export default class DrawflowMinimap {
     if(getComputedStyle(editor.container).position === 'static') {
       editor.container.style.position = 'relative';
     }
+    this.visible = options.visible !== false;
+    if(!this.visible) {
+      this.element.style.display = 'none';
+    }
 
     this.redraw = () => {
       if(!this.frame) {
@@ -69,6 +73,9 @@ export default class DrawflowMinimap {
   }
 
   refresh() {
+    if(!this.visible) {
+      return;
+    }
     const editor = this.editor;
     const preview = editor.renderPreview(this.flow, { padding: 20 });
     this.bounds = preview ? preview.bounds : null;
@@ -83,6 +90,28 @@ export default class DrawflowMinimap {
     this.view.style.top = layout.y + ((visible.top - canvas.top) / editor.zoom - this.bounds.y) * layout.scale + 'px';
     this.view.style.width = visible.width / editor.zoom * layout.scale + 'px';
     this.view.style.height = visible.height / editor.zoom * layout.scale + 'px';
+  }
+
+  // Visibility is UI chrome: consumers wire it to whatever toggle
+  // control they like; hidden state skips refresh work entirely.
+  show() {
+    this.visible = true;
+    this.element.style.display = '';
+    this.refresh();
+  }
+
+  hide() {
+    this.visible = false;
+    this.element.style.display = 'none';
+  }
+
+  toggle() {
+    if(this.visible) {
+      this.hide();
+    } else {
+      this.show();
+    }
+    return this.visible;
   }
 
   destroy() {
