@@ -5,6 +5,78 @@
 [![Twitter URL](https://img.shields.io/twitter/url?style=social&url=https%3A%2F%2Ftwitter.com%2Fjerosoler)](https://twitter.com/jerosoler)
 # Drawflow
 
+> **This is the dracory fork** of [jerosoler/Drawflow](https://github.com/jerosoler/Drawflow),
+> actively maintained and significantly extended for production flow
+> editors (it powers [nodeadmin](https://github.com/dracory/nodeadmin)).
+> Everything upstream documented below still applies — this section
+> lists what the fork adds on top.
+
+## Fork additions over upstream
+
+### Canvas navigation and view
+- **Snap grid with visual backdrop** — `editor.snap_grid = 20` snaps dragged
+  nodes to the grid *and* renders a Node-RED-style dotted backdrop whose
+  dots track pan and scale with zoom, so grid alignment is exact at any
+  zoom level. `0` disables both.
+- **Zoom fit and centering** — `zoomFit({ padding, maxZoom })`,
+  `centerNode(id)`, `centerCanvasOn(x, y)`; zoom is origin-correct at
+  any transform-origin.
+- **Edge auto-pan** — dragging a node or wire near the container edge pans
+  the canvas (`autoPanEdgeMargin`, `autoPanSpeed`, `autoPanMode`).
+- **Minimap addon** (`dist/drawflow-minimap.min.js`) — viewport rectangle,
+  click/drag navigation, and a visibility API (`show`/`hide`/`toggle`,
+  `visible` option) so consumers can wire their own toggle.
+
+### Node model
+- **First-class node groups** — per-module group model with API, events
+  and DOM layers; membership settles when a drag ends.
+- **Multiselect** — `editor.multiselect`: Ctrl/Shift-click additive
+  selection, Shift-drag selection box, group drag, Delete removes the
+  selection, `selectionChanged` events.
+- **Node locking** — `setNodeLocked(id, locked)` keeps nodes fixed.
+- **Drag constraints** — `snap_grid` and `node_bounds`
+  (`{ min_x, min_y, max_x, max_y }`) applied live while dragging.
+- **UUID node ids** — `useuuid` + overridable `getUuid` for
+  collision-free, sortable identifiers.
+- **Removal validators** — `node_remove_validator` /
+  `connection_remove_validator` can veto deletions.
+- **HTML sanitizing hook** — `sanitize_html` cleans node HTML before it is
+  written into the page (addNode/import), for untrusted flow sources.
+
+### Connections
+- **Arrowheads** — `connection_arrow` (`'end'`/`'start'`/`'both'`),
+  with size and offset options.
+- **Wireless signal connections** — label-styled wireless links for
+  non-wire relationships (see `docs/` proposal).
+- **`connectionDrop` event** — fired when a dragged connection is released
+  off a valid input, so consumers can offer quick-add-node menus.
+
+### Presentation
+- **Node card helper bundle** (`dist/drawflow-nodecard.min.js`) —
+  Node-RED-style cards out of the box: `cardHTML` (icon + label header,
+  `l`/`icon` appearance props, unknown-type badge, icon-only collapse),
+  `portHTML` (compact component port markers), `applyOutputLabels`,
+  `refreshCard`, `normalizeIcon`. Matching card/port/label CSS ships in
+  `drawflow.min.css`.
+- **CSS variable theming** — node/connection/minimap colors read
+  `--drawflow-*` tokens, so dark/light themes are pure CSS.
+
+### Modules and metadata
+- **Module meta** — `setModuleMeta`/`getModuleMeta` attach role, label,
+  env and custom data to modules (child flows), enabling consumers to
+  distinguish canvas tabs from template definitions.
+- **Module lifecycle events** — including `moduleChanged`.
+
+### Editing ergonomics
+- **Undo/redo history** — opt-in snapshot history (`editor.history`)
+  with Ctrl+Z/Ctrl+Y.
+
+### Testing and build
+- **Playwright browser test suite** (`npm test`) run in GitHub Actions,
+  plus a dist-build verification workflow.
+
+---
+
 ![Demo](https://github.com/jerosoler/Drawflow/raw/master/docs/drawflow.gif)
 
 Simple flow library.
