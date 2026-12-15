@@ -376,6 +376,21 @@
 .flow-node.label-hidden .node-header .node-icon { margin-right: 0; }
 .flow-node.label-hidden .node-label { display: none; }
 .flow-node.label-hidden .node-header { text-align: center; }
+/* Icon-only nodes collapse to the icon width: no min-width, no body —
+   the whole point of hiding the label is saving canvas space */
+.drawflow-node:has(.flow-node.label-hidden) {
+  min-width: 0;
+  width: auto;
+}
+/* The summary line hides as well — interactive extras (inject fire
+   button, queue badges) stay reachable, they are the node's controls,
+   not its chrome. */
+.drawflow-node:has(.flow-node.label-hidden) .node-summary {
+  display: none;
+}
+.flow-node.label-hidden .node-header {
+  padding: 6px 8px;
+}
 
 /* Compact Node-RED-style component port markers: number badge plus
    optional label, not full node cards */
