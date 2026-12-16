@@ -50,8 +50,11 @@ export function cardHTML(opts) {
   const summaryHtml = opts.summary ? `<div class="node-summary">${opts.summary}</div>` : '';
   const bodyBits = summaryHtml + (opts.extra || '');
   const bodyHtml = bodyBits.trim() ? `<div class="node-body">${bodyBits}</div>` : '';
+  // Icon-only nodes (label hidden) reveal the label on hover — Node-RED
+  // behaviour, and the only way to tell compact chips apart.
+  const titleAttr = hideLabel ? ` title="${escapeHtml(data.name)}"` : '';
   return `
-    <div class="flow-node ${opts.id || ''}${opts.known === false ? ' flow-node-unknown' : ''}${hideLabel ? ' label-hidden' : ''}">
+    <div class="flow-node ${opts.id || ''}${opts.known === false ? ' flow-node-unknown' : ''}${hideLabel ? ' label-hidden' : ''}"${titleAttr}>
       <div class="node-header" style="background:${opts.color || '#999'}">${iconHtml}<span class="node-label">${escapeHtml(data.name)}</span>${unknownBadge}</div>
       ${bodyHtml}
     </div>`;
@@ -114,7 +117,12 @@ export function refreshCard(nodeElement, type, data) {
       `<span class="node-label">${escapeHtml((data || {}).name)}</span>`;
   }
   const flowNode = nodeElement.querySelector('.flow-node');
-  if (flowNode) flowNode.classList.toggle('label-hidden', (data || {}).l === false);
+  if (flowNode) {
+    const hidden = (data || {}).l === false;
+    flowNode.classList.toggle('label-hidden', hidden);
+    if (hidden) flowNode.setAttribute('title', String((data || {}).name || ''));
+    else flowNode.removeAttribute('title');
+  }
   const portLabel = nodeElement.querySelector('.component-port .port-label');
   if (portLabel) portLabel.textContent = String((data || {}).portLabel || '');
 }
