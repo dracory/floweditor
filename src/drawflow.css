@@ -24,7 +24,12 @@
   align-items: center;
   position: absolute;
   background: var(--drawflow-node-background, cyan);
-  width: 160px;
+  /* Node-RED parity: nodes size to their content instead of a fixed
+     width — long labels expand the card on one line, short labels
+     shrink it to the minimum. Icon-only (label-hidden) nodes override
+     this to width:auto/min-width:0 below. */
+  width: auto;
+  min-width: 100px;
   min-height: 40px;
   border-radius:4px;
   border: 2px solid var(--drawflow-node-border-color, black);
@@ -45,7 +50,10 @@
 }
 
 .drawflow .drawflow-node .drawflow_content_node {
-  width: 100%;
+  /* auto width: the content's max-content size drives the node's
+     width (see .drawflow-node), a percentage here would fight the
+     shrink-to-fit sizing of the flex container */
+  width: auto;
   display: block;
 }
 

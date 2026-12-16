@@ -335,4 +335,29 @@ module.exports = async function (browser, B) {
     check(B, 'dispatch propaga throw de listener e pula os seguintes', r.threw === true && r.second === 0 && r.added === null, r);
     await p.close();
   } catch (e) { check(B, 'execução', false, e.message.split('\n')[0]); }
+  // Node-RED parity: nodes size to their content — a long single-line
+  // label widens its card instead of wrapping at a fixed width, a
+  // short label shrinks to the minimum. Regression guard for the
+  // fixed 160px width that wrapped long titles into multiple lines.
+  try {
+    const p = await page(browser);
+    const r = await p.evaluate(() => {
+      const df = new Drawflow(document.getElementById('d')); df.start();
+      const wide = '<span class="node-label">form-makewish-ajax ?</span>';
+      const narrow = '<span class="node-label">x</span>';
+      const mid = '<span class="node-label">authentication</span>';
+      const w = df.addNode('w', 1, 1, 50, 50, 'w', {}, wide);
+      const n = df.addNode('n', 1, 1, 50, 150, 'n', {}, narrow);
+      const m = df.addNode('m', 1, 1, 50, 250, 'm', {}, mid);
+      const mw = document.getElementById('node-' + w).getBoundingClientRect();
+      const mn = document.getElementById('node-' + n).getBoundingClientRect();
+      const mm = document.getElementById('node-' + m).getBoundingClientRect();
+      const lw = document.querySelector('#node-' + w + ' .node-label').getBoundingClientRect();
+      return { wide: mw.width, narrow: mn.width, mid: mm.width, labelW: lw.width, wideH: mw.height, narrowH: mn.height };
+    });
+    check(B, 'nodes size to content width', r.wide > r.mid && r.mid > r.narrow && r.narrow >= 99 && r.wide !== 160, r);
+    check(B, 'wide label stays one line', Math.abs(r.wideH - r.narrowH) < 12, r);
+    await p.close();
+  } catch (e) { check(B, 'execução', false, e.message.split('\n')[0]); }
 };
+
