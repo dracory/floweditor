@@ -29,8 +29,8 @@ export default class Drawflow {
     this.curvature = 0.5;
     // Connection to a node behind the output (left; above in vertical) drawn as a loop around the nodes
     this.curvature_backward = false;
-    this.backward_offset = 60;
-    this.backward_depth = 80;
+    this.backward_offset = 40;
+    this.backward_depth = 30;
     this.backward_row_gap = 120;
     this.reroute_curvature_start_end = 0.5;
     this.reroute_curvature = 0.5;

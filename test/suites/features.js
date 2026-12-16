@@ -359,5 +359,44 @@ module.exports = async function (browser, B) {
     check(B, 'wide label stays one line', Math.abs(r.wideH - r.narrowH) < 12, r);
     await p.close();
   } catch (e) { check(B, 'execução', false, e.message.split('\n')[0]); }
+
+  // Node-RED parity: wire control points cap at curvature*100px instead of
+  // scaling with wire length — long wires straighten in the middle instead
+  // of sweeping big circles around neighbouring nodes.
+  try {
+    const p = await page(browser);
+    const r = await p.evaluate(() => {
+      const df = new Drawflow(document.getElementById('d')); df.curvature_backward = true; df.start();
+      const cps = d => { const m = d.match(/M\s*(-?[\d.e+-]+)\s+(-?[\d.e+-]+)\s+C\s+(-?[\d.e+-]+)\s+(-?[\d.e+-]+)\s+(-?[\d.e+-]+)\s+(-?[\d.e+-]+)\s+(-?[\d.e+-]+)\s+(-?[\d.e+-]+)/); return m ? m.slice(1).map(Number) : null; };
+      // long forward wire, nodes ~600px apart
+      const a = df.addNode('a', 1, 1, 0, 0, 'a', {}, 'A');
+      const b = df.addNode('b', 1, 1, 600, 0, 'b', {}, 'B');
+      df.addConnection(a, b, 'output_1', 'input_1');
+      const longD = cps(document.querySelector('.connection .main-path').getAttribute('d'));
+      // short forward wire, nodes nearly adjacent
+      df.clear();
+      const c = df.addNode('c', 1, 1, 0, 0, 'c', {}, 'C');
+      const e = df.addNode('e', 1, 1, 60, 0, 'e', {}, 'E');
+      df.addConnection(c, e, 'output_1', 'input_1');
+      const shortD = cps(document.querySelector('.connection .main-path').getAttribute('d'));
+      // backward wire: input behind the output — routed around, shallow dip
+      df.clear();
+      const f = df.addNode('f', 1, 1, 500, 0, 'f', {}, 'F');
+      const g = df.addNode('g', 1, 1, 0, 0, 'g', {}, 'G');
+      df.addConnection(f, g, 'output_1', 'input_1');
+      const backD = document.querySelector('.connection .main-path').getAttribute('d');
+      const nums = backD.match(/-?[\d.e+-]+/g).map(Number);
+      const ys = nums.filter((v, i) => i % 2 === 1);
+      const dip = Math.max(...ys) - Math.max(ys[0], ys[ys.length - 1]);
+      return {
+        longOff1: longD[2] - longD[0], longOff2: longD[6] - longD[4], longDx: longD[6] - longD[0],
+        shortOff1: shortD[2] - shortD[0], shortDx: shortD[6] - shortD[0],
+        dip };
+    });
+    check(B, 'long wire control points capped at 50px', r.longOff1 <= 50.5 && r.longDx - r.longOff2 <= 50.5 && r.longOff1 > 0, r);
+    check(B, 'short wire scales down', r.shortOff1 < r.longOff1 && r.shortOff1 > 0, r);
+    check(B, 'backward wire dips shallowly', r.dip <= 70, r);
+    await p.close();
+  } catch (e) { check(B, 'execução', false, e.message.split('\n')[0]); }
 };
 

@@ -53,8 +53,17 @@ export default {
           return this.createBackwardCurvature(start_pos_x, start_pos_y, end_pos_x, end_pos_y);
         }
 
-        var hx1 = line_x + Math.abs(x - line_x) * curvature;
-        var hx2 = x - Math.abs(x - line_x) * curvature;
+        // Node-RED curve model: the control point offset scales with the
+        // wire length but caps at curvature * 100px. Long wires straighten
+        // in the middle with small uniform curves at the ends, short wires
+        // are nearly straight — proportional offsets (curvature * |dx|)
+        // sweep wide circles instead, growing with every pixel of distance.
+        var cdx = x - line_x;
+        var cdy = y - line_y;
+        var delta = Math.sqrt(cdx*cdx + cdy*cdy);
+        var off = curvature * Math.min(100, delta);
+        var hx1 = line_x + off;
+        var hx2 = x - off;
 
         return ' M '+ line_x +' '+ line_y +' C '+ hx1 +' '+ line_y +' '+ hx2 +' ' + y +' ' + x +'  ' + y;
     }
@@ -68,7 +77,7 @@ export default {
     // Different rows: cross through the gap. Same row: pass below, deeper when longer so loops don't overlap
     const mid_y = Math.abs(end_pos_y - start_pos_y) >= this.backward_row_gap
       ? (start_pos_y + end_pos_y) / 2
-      : Math.max(start_pos_y, end_pos_y) + this.backward_depth + dx * 0.1;
+      : Math.max(start_pos_y, end_pos_y) + this.backward_depth + dx * 0.05;
     const out_x = start_pos_x + this.backward_offset;
     const in_x = end_pos_x - this.backward_offset;
     return ' M '+ start_pos_x +' '+ start_pos_y +' C '+ out_x +' '+ start_pos_y +' '+ out_x +' '+ mid_y +' '+ mid_x +' '+ mid_y +
