@@ -332,6 +332,12 @@
   border-radius: 8px;
   pointer-events: none;
 }
+/* Suppress text selection across the document while a group drag is
+   in flight (the label's own user-select only covers the label). */
+body.drawflow-group-dragging {
+  user-select: none;
+}
+
 .drawflow-group-label {
   position: absolute;
   top: 0;

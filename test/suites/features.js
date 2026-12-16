@@ -491,5 +491,43 @@ module.exports = async function (browser, B) {
     check(B, 'node-red svg icon paths fall back to the type default icon', r.pathEmpty && r.globeEmpty && r.faKept && r.plainKept && r.fallback && r.customFaWins, r);
     await p.close();
   } catch (e) { check(B, 'execução', false, e.message.split('\n')[0]); }
-};
 
+  // Group bounds hug measured node sizes; label dblclick dispatches rename
+  try {
+    const p = await page(browser);
+    await p.evaluate(() => {
+      const df = new Drawflow(document.getElementById('d')); df.start(); window.df = df;
+      df.addNode('a', 1, 1, 100, 100, 'a', {}, 'A');
+      df.addNode('b', 1, 1, 500, 100, 'b', {}, 'B');
+      window.fired = null;
+      df.on('groupLabelDblclick', g => { window.fired = g.id; });
+      window.gid = df.addGroup('g1', [1, 2]);
+    });
+    const bounds = await p.evaluate(() => {
+      const g = df.getGroupFromId(window.gid);
+      const b = df.groupBounds(g);
+      const el = document.getElementById('node-2');
+      const n = df.getNodeFromId(2);
+      // Right edge should hug node 2's measured right edge + 24px padding,
+      // NOT pos_x + the phantom 200px assumption + padding.
+      const expected = n.pos_x + el.offsetWidth + 24;
+      return { w: b.w, right: b.x + b.w, expected, phantom: n.pos_x + 200 + 24 };
+    });
+    check(B, 'group bounds hug measured node sizes', Math.abs(bounds.right - bounds.expected) < 2 && Math.abs(bounds.right - bounds.phantom) > 20, bounds);
+    // dblclick on the label dispatches groupLabelDblclick (a plain click
+    // must not re-render the overlay and break the second click)
+    const lb = await p.locator('.drawflow-group-label').boundingBox();
+    await p.mouse.click(lb.x + 20, lb.y + 8);
+    await p.mouse.dblclick(lb.x + 20, lb.y + 8);
+    const r = await p.evaluate(() => ({ fired: window.fired, gid: window.gid }));
+    check(B, 'group label dblclick dispatches rename event', r.fired === r.gid, r);
+    // a real drag still re-renders and dispatches groupMoved
+    await p.evaluate(() => { window.moved = 0; df.on('groupMoved', () => window.moved++); });
+    await p.mouse.move(lb.x + 20, lb.y + 8); await p.mouse.down();
+    await p.mouse.move(lb.x + 60, lb.y + 8, { steps: 4 }); await p.mouse.up();
+    const mv = await p.evaluate(() => window.moved);
+    check(B, 'group drag still dispatches groupMoved', mv === 1, mv);
+    check(B, 'sem erros (grupos)', p.errors.length === 0, p.errors);
+    await p.close();
+  } catch (e) { check(B, 'execução', false, e.message); }
+};

@@ -124,15 +124,26 @@ export default {
   /* Live extent (world coords) of a group's resolvable members, or
      null when none resolve. Keeps manual resizes from shrinking the
      box below its members. */
+  /* Real rendered size of a member node in canvas units when the DOM
+     element exists (auto-width nodes vary); falls back to the fixed
+     groupNodeSize assumption for unrendered nodes. */
+  nodeRenderSize(nid) {
+    const el = document.getElementById(this.nodeElementId(nid));
+    if (el && el.offsetWidth > 0) {
+      return { w: el.offsetWidth, h: el.offsetHeight };
+    }
+    return { w: this.groupNodeSize.w, h: this.groupNodeSize.h };
+  },
+
   groupMemberExtent(g, moduleName) {
     const data = (this.drawflow.drawflow[moduleName || this.module] || {}).data || {};
-    const NODE_W = this.groupNodeSize.w, NODE_H = this.groupNodeSize.h;
     let right = -Infinity, bottom = -Infinity;
     (g.nodeIds || []).forEach(nid => {
       const n = data[nid];
       if (!n) return;
-      right = Math.max(right, n.pos_x + NODE_W);
-      bottom = Math.max(bottom, n.pos_y + NODE_H);
+      const s = this.nodeRenderSize(nid);
+      right = Math.max(right, n.pos_x + s.w);
+      bottom = Math.max(bottom, n.pos_y + s.h);
     });
     return right === -Infinity ? null : { right, bottom };
   },
@@ -142,15 +153,16 @@ export default {
   groupBounds(g, moduleName) {
     if (g.w && g.h) return { x: g.x || 0, y: g.y || 0, w: g.w, h: g.h };
     const data = (this.drawflow.drawflow[moduleName || this.module] || {}).data || {};
-    const NODE_W = this.groupNodeSize.w, NODE_H = this.groupNodeSize.h, PAD = 24, LABEL_H = 26;
+    const PAD = 24, LABEL_H = 26;
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     (g.nodeIds || []).forEach(nid => {
       const n = data[nid];
       if (!n) return;
+      const s = this.nodeRenderSize(nid);
       minX = Math.min(minX, n.pos_x);
       minY = Math.min(minY, n.pos_y);
-      maxX = Math.max(maxX, n.pos_x + NODE_W);
-      maxY = Math.max(maxY, n.pos_y + NODE_H);
+      maxX = Math.max(maxX, n.pos_x + s.w);
+      maxY = Math.max(maxY, n.pos_y + s.h);
     });
     if (minX === Infinity) {
       return { x: g.x || 0, y: g.y || 0, w: g.w || 120, h: g.h || 90 };
@@ -243,7 +255,10 @@ export default {
     el.addEventListener('pointerdown', ev => {
       if (ev.button !== 0 || ev.target.closest('.drawflow-group-resize')) return;
       ev.stopPropagation();
-      ev.preventDefault();
+      // No preventDefault here: cancelling pointerdown suppresses the
+      // compatibility mouse events, which would kill dblclick-to-rename.
+      // Drag-time text selection is handled by the user-select CSS on
+      // the label plus the document-level guard in onMove.
       const zoom = this.zoom || 1;
       const data = (this.drawflow.drawflow[this.module] || {}).data || {};
       const members = (g.nodeIds || [])
@@ -251,7 +266,11 @@ export default {
         .map(nid => ({ id: nid, x: data[nid].pos_x, y: data[nid].pos_y }));
       const b = this.groupBounds(g);
       const start = { x: ev.clientX, y: ev.clientY, bx: b.x, by: b.y };
+      let moved = false;
       const onMove = me => {
+        me.preventDefault();
+        moved = true;
+        document.body.classList.add('drawflow-group-dragging');
         const dx = (me.clientX - start.x) / zoom;
         const dy = (me.clientY - start.y) / zoom;
         members.forEach(m => {
@@ -276,6 +295,12 @@ export default {
       const onUp = () => {
         document.removeEventListener('pointermove', onMove);
         document.removeEventListener('pointerup', onUp);
+        document.body.classList.remove('drawflow-group-dragging');
+        // A plain click (no movement) must NOT re-render: rebuilding the
+        // overlay replaces the label element, and the second click of a
+        // double-click would land on a different node — dblclick would
+        // never fire, breaking rename. Re-render only after real drags.
+        if (!moved) return;
         this.renderGroups();
         this.dispatch('groupMoved', this.getGroupFromId(g.id));
       };
@@ -330,7 +355,8 @@ export default {
     const data = (this.drawflow.drawflow[this.module] || {}).data || {};
     const n = data[id];
     if (!n) return;
-    const c = { x: n.pos_x + this.groupNodeSize.w / 2, y: n.pos_y + this.groupNodeSize.h / 2 };
+    const sz = this.nodeRenderSize(id);
+    const c = { x: n.pos_x + sz.w / 2, y: n.pos_y + sz.h / 2 };
     const groups = this.groupStore(this.module);
     const containing = Object.values(groups)
       .filter(g => {
