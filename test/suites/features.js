@@ -343,9 +343,11 @@ module.exports = async function (browser, B) {
     const p = await page(browser);
     const r = await p.evaluate(() => {
       const df = new Drawflow(document.getElementById('d')); df.start();
-      const wide = '<span class="node-label">form-makewish-ajax ?</span>';
+      // repeated-character labels: width scales linearly with length in
+      // any font, so the strict ordering holds on every platform
+      const wide = '<span class="node-label">' + 'x'.repeat(60) + '</span>';
       const narrow = '<span class="node-label">x</span>';
-      const mid = '<span class="node-label">authentication</span>';
+      const mid = '<span class="node-label">' + 'x'.repeat(30) + '</span>';
       const w = df.addNode('w', 1, 1, 50, 50, 'w', {}, wide);
       const n = df.addNode('n', 1, 1, 50, 150, 'n', {}, narrow);
       const m = df.addNode('m', 1, 1, 50, 250, 'm', {}, mid);
@@ -373,10 +375,11 @@ module.exports = async function (browser, B) {
       const b = df.addNode('b', 1, 1, 600, 0, 'b', {}, 'B');
       df.addConnection(a, b, 'output_1', 'input_1');
       const longD = cps(document.querySelector('.connection .main-path').getAttribute('d'));
-      // short forward wire, nodes nearly adjacent
+      // short forward wire: far enough apart that the wire actually runs
+      // forward (nodes are ~134px wide), close enough that delta < 100
       df.clear();
       const c = df.addNode('c', 1, 1, 0, 0, 'c', {}, 'C');
-      const e = df.addNode('e', 1, 1, 60, 0, 'e', {}, 'E');
+      const e = df.addNode('e', 1, 1, 220, 0, 'e', {}, 'E');
       df.addConnection(c, e, 'output_1', 'input_1');
       const shortD = cps(document.querySelector('.connection .main-path').getAttribute('d'));
       // backward wire: input behind the output — routed around, shallow dip
@@ -393,8 +396,8 @@ module.exports = async function (browser, B) {
         shortOff1: shortD[2] - shortD[0], shortDx: shortD[6] - shortD[0],
         dip };
     });
-    check(B, 'long wire control points capped at 50px', r.longOff1 <= 50.5 && r.longDx - r.longOff2 <= 50.5 && r.longOff1 > 0, r);
-    check(B, 'short wire scales down', r.shortOff1 < r.longOff1 && r.shortOff1 > 0, r);
+    check(B, 'long wire control points capped at 50px', r.longOff1 <= 50.5 && r.longOff2 <= 50.5 && r.longOff1 > 0 && r.longOff2 > 0, r);
+    check(B, 'short wire scales down', r.shortOff1 < r.longOff1 && r.shortOff1 > 0 && r.shortDx > 0, r);
     check(B, 'backward wire dips shallowly', r.dip <= 70, r);
     await p.close();
   } catch (e) { check(B, 'execução', false, e.message.split('\n')[0]); }

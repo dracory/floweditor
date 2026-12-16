@@ -52,8 +52,14 @@
 .drawflow .drawflow-node .drawflow_content_node {
   /* auto width: the content's max-content size drives the node's
      width (see .drawflow-node), a percentage here would fight the
-     shrink-to-fit sizing of the flex container */
+     shrink-to-fit sizing of the flex container. flex-grow: when the
+     min-width floor makes the node wider than its content, the free
+     space goes to the content — pushing .outputs back to the right
+     edge, where the output ports straddle the border. Without it the
+     ports stranded mid-node (flex-start packs the zero-width port
+     columns right after the content). */
   width: auto;
+  flex: 1 0 auto;
   display: block;
 }
 
