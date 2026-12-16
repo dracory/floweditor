@@ -22,6 +22,13 @@ export function normalizeIcon(icon) {
   // Node-RED stores font-awesome icons as "font-awesome/fa-<name>"
   v = v.replace(/^font-awesome\//, '');
   v = v.replace(/^fa-/, '');
+  // Node-RED also stores icons as paths to its own svg/png gallery
+  // ("node-red/parser-html.svg", "node-red/white-globe.svg") — no Font
+  // Awesome name carries a slash, a dot or whitespace, so anything still
+  // shaped like a path is not renderable as an FA glyph. Returning ''
+  // lets the card fall back to the type default icon instead of emitting
+  // a bogus fa-<path> class that renders a blank icon-only node.
+  if (/[\s/.]/.test(v)) return '';
   return v;
 }
 

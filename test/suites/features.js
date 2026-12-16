@@ -467,5 +467,29 @@ module.exports = async function (browser, B) {
     check(B, "pan mode: left-drag pans, wheel zooms (live flip)", r.panModePans && r.panModeWheelZooms, r);
     await p.close();
   } catch (e) { check(B, 'execução', false, e.message.split('\n')[0]); }
+
+  // Node-RED imports store icons as svg/png paths ("node-red/parser-html.svg"):
+  // not renderable as Font Awesome glyphs, so the card must fall back to the
+  // type default instead of emitting a bogus fa-<path> class — icon-only
+  // nodes (l:false) otherwise render as blank colored rectangles.
+  try {
+    const p = await page(browser);
+    await p.addScriptTag({ path: require('path').resolve(__dirname, '../../dist/drawflow-nodecard.min.js') });
+    const r = await p.evaluate(() => {
+      const ni = DrawflowNodeCard.normalizeIcon;
+      const html = DrawflowNodeCard.cardHTML({ id: 'template', color: '#000', icon: 'file-alt', data: { name: 'x', icon: 'node-red/parser-html.svg' } });
+      const htmlFa = DrawflowNodeCard.cardHTML({ id: 'change', color: '#000', icon: 'edit', data: { name: 'y', icon: 'font-awesome/fa-cog' } });
+      return {
+        pathEmpty: ni('node-red/parser-html.svg') === '',
+        globeEmpty: ni('node-red/white-globe.svg') === '',
+        faKept: ni('font-awesome/fa-edit') === 'edit',
+        plainKept: ni('code') === 'code',
+        fallback: html.includes('fa-file-alt') && !html.includes('parser-html'),
+        customFaWins: htmlFa.includes('fa-cog'),
+      };
+    });
+    check(B, 'node-red svg icon paths fall back to the type default icon', r.pathEmpty && r.globeEmpty && r.faKept && r.plainKept && r.fallback && r.customFaWins, r);
+    await p.close();
+  } catch (e) { check(B, 'execução', false, e.message.split('\n')[0]); }
 };
 
