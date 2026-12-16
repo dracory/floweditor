@@ -238,9 +238,19 @@ export default {
       this.pos_y_start = e.clientY;
     }
     if(this.multiselect && this.editor_selected && this.editor_mode === 'edit') {
-      if(e.shiftKey) {
+      // The drag started on empty canvas: pan or lasso depending on the
+      // interaction mode. 'pan' — left-drag pans, Shift+left-drag lassos.
+      // 'select' (Node-RED) — left-drag lassos, middle-drag or
+      // Shift+left-drag pans; touch drags always pan (no button, no lasso).
+      const selectMode = this.interaction_mode === 'select';
+      const wantsLasso = selectMode ? (!e.shiftKey && e.button === 0) : e.shiftKey;
+      const wantsPan = selectMode ? (e.shiftKey || e.button === 1 || e.button === undefined) : true;
+      if(wantsLasso) {
         this.editor_selected = false;
         this.startSelectionBox(this.pos_x, this.pos_y);
+      } else if(!wantsPan) {
+        this.editor_selected = false;
+        this.clearSelection();
       } else {
         this.clearSelection();
       }

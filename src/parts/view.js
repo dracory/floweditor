@@ -1,6 +1,24 @@
 // Zoom, pan and fit
 export default {
   zoom_enter(event, delta) {
+    // 'select' interaction mode (Node-RED): the wheel scrolls the canvas
+    // — Shift+wheel horizontally — and only Ctrl+wheel zooms. The pan
+    // translation lives in screen pixels, so wheel deltas apply directly.
+    if(this.interaction_mode === 'select') {
+      event.preventDefault();
+      if(event.ctrlKey) {
+        if(event.deltaY > 0) {
+          this.zoom_out();
+        } else {
+          this.zoom_in();
+        }
+        return;
+      }
+      let dx = event.deltaX, dy = event.deltaY;
+      if(event.shiftKey && dy !== 0 && dx === 0) { dx = dy; dy = 0; }
+      this.setCanvasPosition(this.canvas_x - dx, this.canvas_y - dy);
+      return;
+    }
     if (!this.zoom_use_ctrl_key || event.ctrlKey) {
       event.preventDefault()
       if(event.deltaY > 0) {

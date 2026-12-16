@@ -35,6 +35,13 @@ export default class Drawflow {
     this.reroute_curvature_start_end = 0.5;
     this.reroute_curvature = 0.5;
     this.reroute_width = 6;
+    // Canvas drag/wheel interaction model. 'pan' (default, classic):
+    // left-drag on empty canvas pans, Shift+left-drag lassos, the wheel
+    // zooms. 'select' (Node-RED): left-drag on empty canvas lassos,
+    // middle-drag or Shift+left-drag pans, the wheel scrolls the canvas
+    // (Shift+wheel horizontally) and only Ctrl+wheel zooms. Read at
+    // mousedown/wheel time, so it flips live — no re-init needed.
+    this.interaction_mode = 'pan';
     this.drag_point = false;
     this.editor_selected = false;
     this.connection = false;

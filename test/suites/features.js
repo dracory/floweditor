@@ -401,5 +401,71 @@ module.exports = async function (browser, B) {
     check(B, 'backward wire dips shallowly', r.dip <= 70, r);
     await p.close();
   } catch (e) { check(B, 'execução', false, e.message.split('\n')[0]); }
+
+  // interaction_mode 'select' (Node-RED): left-drag on empty canvas lassos,
+  // middle/Shift-drag pans, wheel scrolls and only Ctrl+wheel zooms.
+  // 'pan' (classic default) keeps left-drag pan and wheel zoom.
+  try {
+    const p = await page(browser);
+    await p.evaluate(() => {
+      const df = new Drawflow(document.getElementById('d'));
+      df.multiselect = true; df.interaction_mode = 'select'; df.start(); window.df = df;
+      df.addNode('a', 1, 1, 50, 50, 'a', {}, 'A'); df.addNode('b', 1, 1, 350, 300, 'b', {}, 'B');
+    });
+    const box = await p.locator('#d').boundingBox();
+    const empty = { x: box.x + 800, y: box.y + 550 };
+    const state = () => p.evaluate(() => ({ x: df.canvas_x, y: df.canvas_y, zoom: df.zoom, sel: df.getSelectedNodes().length, box: !!document.querySelector('.drawflow-selection-box') }));
+    const drag = async (button, dx, dy, key) => {
+      if (key) await p.keyboard.down(key);
+      await p.mouse.move(empty.x, empty.y);
+      await p.mouse.down({ button });
+      await p.mouse.move(empty.x + dx, empty.y + dy, { steps: 4 });
+      const mid = await state();
+      await p.mouse.up();
+      if (key) await p.keyboard.up(key);
+      return mid;
+    };
+    const r = {};
+    const s0 = await state();
+    const during = await drag('left', -760, -510);           // lasso up-left over both nodes: box visible mid-drag, no pan
+    r.lassoBox = during.box;
+    r.lassoNoPan = during.x === s0.x && during.y === s0.y;
+    r.lassoSelects = (await state()).sel === 2;              // box covered both nodes
+    const s1 = await state();
+    await drag('middle', 60, 40);                            // middle-drag pans
+    const s2 = await state();
+    r.middlePans = s2.x !== s1.x || s2.y !== s1.y;
+    await drag('left', 60, 40, 'Shift');                     // Shift+left-drag pans (touchpad fallback)
+    const s3 = await state();
+    r.shiftPans = s3.x !== s2.x || s3.y !== s2.y;
+    const z0 = (await state()).zoom;
+    await p.mouse.move(empty.x, empty.y);
+    await p.mouse.wheel(0, 120);                             // plain wheel scrolls, no zoom
+    const s4 = await state();
+    r.wheelScrolls = s4.y !== s3.y && s4.zoom === z0;
+    await p.keyboard.down('Control');
+    await p.mouse.wheel(0, -120);                            // Ctrl+wheel zooms
+    await p.keyboard.up('Control');
+    r.ctrlWheelZooms = (await state()).zoom !== z0;
+    // live flip to classic: left-drag pans again, plain wheel zooms
+    // (zoom_use_ctrl_key off, the classic upstream wheel configuration)
+    await p.evaluate(() => { df.interaction_mode = 'pan'; df.zoom_use_ctrl_key = false; });
+    const s5 = await state();
+    await drag('left', 50, 50);
+    const s6 = await state();
+    r.panModePans = s6.x !== s5.x || s6.y !== s5.y;
+    const z1 = (await state()).zoom;
+    // move before wheeling: a wheel at the exact drag-release point is
+    // swallowed even upstream (pre-existing quirk), real users move first
+    await p.mouse.move(empty.x - 100, empty.y - 100);
+    await p.mouse.wheel(0, -120);
+    r.panModeWheelZooms = (await state()).zoom !== z1;
+    check(B, "select mode: left-drag lassos without panning", r.lassoBox && r.lassoNoPan, r);
+    check(B, "select mode: lasso selects enclosed nodes", r.lassoSelects, r);
+    check(B, "select mode: middle-drag and Shift-drag pan", r.middlePans && r.shiftPans, r);
+    check(B, "select mode: wheel scrolls, Ctrl+wheel zooms", r.wheelScrolls && r.ctrlWheelZooms, r);
+    check(B, "pan mode: left-drag pans, wheel zooms (live flip)", r.panModePans && r.panModeWheelZooms, r);
+    await p.close();
+  } catch (e) { check(B, 'execução', false, e.message.split('\n')[0]); }
 };
 
