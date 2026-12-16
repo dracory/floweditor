@@ -351,8 +351,9 @@
 /* Node-RED-style node cards (consumed via the nodecard helper or any
    consumer-supplied html using these classes) */
 .flow-node .node-header {
-  padding: 6px 10px;
+  padding: 5px 10px;
   color: #fff;
+  font-size: 13px;
   font-weight: 600;
   border-radius: 3px 3px 0 0;
 }
