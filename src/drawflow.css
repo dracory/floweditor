@@ -342,7 +342,6 @@ body.drawflow-group-dragging {
   position: absolute;
   top: 0;
   left: 0;
-  right: 0;
   padding: 3px 10px;
   font-size: 12px;
   font-weight: 600;
@@ -350,7 +349,30 @@ body.drawflow-group-dragging {
   user-select: none;
   pointer-events: auto;
   cursor: move;
+  white-space: nowrap;
 }
+/* Label compass placement (Node-RED label-position parity): the row
+   (n/s/w-e middle) positions the bar, the column aligns the text. */
+.drawflow-group-label.gp-n  { top: 0; bottom: auto; left: 50%; transform: translateX(-50%); }
+.drawflow-group-label.gp-ne { top: 0; bottom: auto; left: auto; right: 0; }
+.drawflow-group-label.gp-sw { top: auto; bottom: 0; }
+.drawflow-group-label.gp-s  { top: auto; bottom: 0; left: 50%; transform: translateX(-50%); }
+.drawflow-group-label.gp-se { top: auto; bottom: 0; left: auto; right: 0; }
+.drawflow-group-label.gp-w  { top: 50%; transform: translateY(-50%); }
+.drawflow-group-label.gp-e  { top: 50%; left: auto; right: 0; transform: translateY(-50%); }
+
+/* Interactive border strips: the group outline is a drag/rename handle
+   (Node-RED parity) and the ONLY handle when the label is hidden. Thin
+   strips along each edge inside the event-transparent overlay. */
+.drawflow-group-edge {
+  position: absolute;
+  pointer-events: auto;
+  cursor: move;
+}
+.drawflow-group-edge.edge-n { top: -4px; left: 8px; right: 8px; height: 10px; }
+.drawflow-group-edge.edge-s { bottom: -4px; left: 8px; right: 8px; height: 10px; }
+.drawflow-group-edge.edge-w { left: -4px; top: 8px; bottom: 8px; width: 10px; }
+.drawflow-group-edge.edge-e { right: -4px; top: 8px; bottom: 8px; width: 10px; }
 .drawflow-group-overlay {
   position: absolute;
   pointer-events: none;

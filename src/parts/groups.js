@@ -62,6 +62,7 @@ export default {
     ['name', 'x', 'y', 'w', 'h'].forEach(k => {
       if (patch[k] !== undefined) g[k] = patch[k];
     });
+    if (patch.style !== undefined) g.style = JSON.parse(JSON.stringify(patch.style));
     if (patch.nodeIds !== undefined) g.nodeIds = patch.nodeIds.map(String);
     if (moduleName === this.module) this.renderGroups();
     this.dispatch('groupUpdated', this.getGroupFromId(id));
@@ -235,22 +236,71 @@ export default {
         overlay.style.top = b.y + 'px';
         overlay.style.width = b.w + 'px';
         overlay.style.height = b.h + 'px';
-        const label = document.createElement('div');
-        label.className = 'drawflow-group-label';
-        label.textContent = g.name || 'group';
-        label.title = 'Double-click to rename';
-        label.addEventListener('dblclick', ev => {
+        // Node-RED group style parity: g.style = { label, label-position,
+        // stroke, stroke-opacity, fill, fill-opacity, color }. Anything
+        // absent keeps the CSS default look.
+        const st = g.style || {};
+        if (st.stroke) {
+          el.style.borderColor = this.groupColor(st.stroke, st['stroke-opacity']);
+        }
+        if (st.fill !== undefined) {
+          el.style.background = st.fill === 'none'
+            ? 'transparent'
+            : this.groupColor(st.fill, st['fill-opacity']);
+        }
+
+        const rename = ev => {
           ev.stopPropagation();
           this.dispatch('groupLabelDblclick', JSON.parse(JSON.stringify(g)));
+        };
+        const handles = [];
+
+        // Label bar — suppressed entirely when style.label is false.
+        if (st.label !== false) {
+          const label = document.createElement('div');
+          const pos = String(st['label-position'] || 'nw');
+          label.className = 'drawflow-group-label' + (pos !== 'nw' ? ' gp-' + pos : '');
+          label.textContent = g.name || 'group';
+          label.title = 'Double-click to rename';
+          if (st.color) label.style.color = st.color;
+          label.addEventListener('dblclick', rename);
+          overlay.appendChild(label);
+          handles.push(label);
+        }
+
+        // Border strips: the outline itself is a drag/rename handle
+        // (Node-RED parity) — and the only one when the label is hidden.
+        ['n', 's', 'w', 'e'].forEach(edge => {
+          const strip = document.createElement('div');
+          strip.className = 'drawflow-group-edge edge-' + edge;
+          strip.title = 'Double-click to edit the group';
+          strip.addEventListener('dblclick', rename);
+          overlay.appendChild(strip);
+          handles.push(strip);
         });
+
         const handle = document.createElement('div');
         handle.className = 'drawflow-group-resize';
-        overlay.appendChild(label);
         overlay.appendChild(handle);
         ui.appendChild(overlay);
-        this.attachGroupDrag(label, g, el, overlay);
+        handles.forEach(h => this.attachGroupDrag(h, g, el, overlay));
         this.attachGroupResize(handle, g, el, overlay);
       });
+  },
+
+  /* Hex/rgb color with an optional opacity override, rendered as rgba().
+     Opacity defaults to 1 when absent. */
+  groupColor(color, opacity) {
+    const op = opacity !== undefined && opacity !== null && opacity !== '' ? Number(opacity) : 1;
+    if (op >= 1) return color;
+    const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(color).trim());
+    if (!m) return color;
+    let hex = m[1];
+    if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+    const r = parseInt(hex.slice(0, 2), 16);
+    const gg = parseInt(hex.slice(2, 4), 16);
+    const bb = parseInt(hex.slice(4, 6), 16);
+    return 'rgba(' + r + ',' + gg + ',' + bb + ',' + Math.max(0, Math.min(1, op)) + ')';
   },
 
   /* Dragging the group (by its label bar) moves every member node:

@@ -675,4 +675,52 @@ module.exports = async function (browser, B) {
     check(B, 'sem erros (ids com ponto, conexão)', p.errors.length === 0, p.errors);
     await p.close();
   } catch (e) { check(B, 'execução', false, e.message.split('\n')[0]); }
+
+  // Group style (Node-RED parity): fill/stroke/color/label-position render,
+  // hidden labels leave the border strips as the drag/rename handle
+  try {
+    const p = await page(browser);
+    const r = await p.evaluate(() => {
+      const df = new Drawflow(document.getElementById('d')); df.start(); window.df = df;
+      df.addNode('a', 1, 1, 100, 100, 'a', {}, 'A');
+      df.addNode('b', 1, 1, 400, 100, 'b', {}, 'B');
+      const gid = df.addGroup('styled', [1, 2]);
+      df.updateGroup(gid, { style: {
+        stroke: '#ff0000', fill: '#00ff00', 'fill-opacity': 0.5,
+        color: '#123456', 'label-position': 'se'
+      }});
+      const paint = document.querySelector('.drawflow-group');
+      const label = document.querySelector('.drawflow-group-label');
+      const res = {
+        border: paint.style.borderColor,
+        bg: paint.style.background,
+        color: label.style.color,
+        posClass: label.className.includes('gp-se'),
+        strips: document.querySelectorAll('.drawflow-group-edge').length,
+      };
+      // hidden label: label element gone, strips remain and still fire rename
+      df.updateGroup(gid, { style: { label: false } });
+      res.hiddenLabelGone = !document.querySelector('.drawflow-group-label');
+      res.stripsAfterHide = document.querySelectorAll('.drawflow-group-edge').length;
+      window.fired = null;
+      df.on('groupLabelDblclick', g => { window.fired = g.id; });
+      document.querySelector('.drawflow-group-edge').dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+      res.stripRename = window.fired;
+      res.gid = gid;
+      // fill none: transparent background
+      df.updateGroup(gid, { style: { fill: 'none' } });
+      res.fillNone = document.querySelector('.drawflow-group').style.background;
+      // persistence through export
+      res.exported = df.export().drawflow.Home.groups[gid].style.fill === 'none';
+      return res;
+    });
+    check(B, 'group style renders stroke/fill/color/position',
+      r.border === 'rgb(255, 0, 0)' && r.bg.includes('rgba(0, 255, 0, 0.5)') && r.color === 'rgb(18, 52, 86)' && r.posClass && r.strips === 4, r);
+    check(B, 'hidden label: strips keep rename alive',
+      r.hiddenLabelGone && r.stripsAfterHide === 4 && r.stripRename === r.gid, r);
+    check(B, 'fill none renders transparent and style persists through export',
+      r.fillNone.includes('transparent') && r.exported, r);
+    check(B, 'sem erros (estilo de grupo)', p.errors.length === 0, p.errors);
+    await p.close();
+  } catch (e) { check(B, 'execução', false, e.message.split('\n')[0]); }
 };
