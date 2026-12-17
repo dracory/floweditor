@@ -121,20 +121,25 @@ export default {
     if (changed && moduleName === this.module) this.renderGroups();
   },
 
-  /* Live extent (world coords) of a group's resolvable members, or
-     null when none resolve. Keeps manual resizes from shrinking the
-     box below its members. */
   /* Real rendered size of a member node in canvas units when the DOM
      element exists (auto-width nodes vary); falls back to the fixed
-     groupNodeSize assumption for unrendered nodes. */
+     groupNodeSize assumption for unrendered nodes. Scoped to this
+     editor's container: node ids are not unique across editors on
+     the same page. */
   nodeRenderSize(nid) {
-    const el = document.getElementById(this.nodeElementId(nid));
+    // CSS.escape: node ids are arbitrary strings — unescaped, a dot or
+    // space parses as a class/descendant combinator and silently matches
+    // nothing (phantom-size fallback), and a colon throws outright.
+    const el = this.container.querySelector('#' + CSS.escape(this.nodeElementId(nid)));
     if (el && el.offsetWidth > 0) {
       return { w: el.offsetWidth, h: el.offsetHeight };
     }
     return { w: this.groupNodeSize.w, h: this.groupNodeSize.h };
   },
 
+  /* Live extent (world coords) of a group's resolvable members, or
+     null when none resolve. Keeps manual resizes from shrinking the
+     box below its members. */
   groupMemberExtent(g, moduleName) {
     const data = (this.drawflow.drawflow[moduleName || this.module] || {}).data || {};
     let right = -Infinity, bottom = -Infinity;
@@ -258,7 +263,8 @@ export default {
       // No preventDefault here: cancelling pointerdown suppresses the
       // compatibility mouse events, which would kill dblclick-to-rename.
       // Drag-time text selection is handled by the user-select CSS on
-      // the label plus the document-level guard in onMove.
+      // the label plus the document-level drawflow-group-dragging class
+      // added on the first move.
       const zoom = this.zoom || 1;
       const data = (this.drawflow.drawflow[this.module] || {}).data || {};
       const members = (g.nodeIds || [])
@@ -268,7 +274,8 @@ export default {
       const start = { x: ev.clientX, y: ev.clientY, bx: b.x, by: b.y };
       let moved = false;
       const onMove = me => {
-        me.preventDefault();
+        // No preventDefault: pointermove is not cancelable, so it would
+        // be a no-op. Text selection is suppressed by the body class.
         moved = true;
         document.body.classList.add('drawflow-group-dragging');
         const dx = (me.clientX - start.x) / zoom;
@@ -277,7 +284,7 @@ export default {
           const n = data[m.id];
           n.pos_x = m.x + dx;
           n.pos_y = m.y + dy;
-          const nodeEl = document.getElementById('node-' + m.id);
+          const nodeEl = this.container.querySelector('#' + CSS.escape(this.nodeElementId(m.id)));
           if (nodeEl) {
             nodeEl.style.left = n.pos_x + 'px';
             nodeEl.style.top = n.pos_y + 'px';
@@ -295,6 +302,7 @@ export default {
       const onUp = () => {
         document.removeEventListener('pointermove', onMove);
         document.removeEventListener('pointerup', onUp);
+        document.removeEventListener('pointercancel', onUp);
         document.body.classList.remove('drawflow-group-dragging');
         // A plain click (no movement) must NOT re-render: rebuilding the
         // overlay replaces the label element, and the second click of a
@@ -306,6 +314,9 @@ export default {
       };
       document.addEventListener('pointermove', onMove);
       document.addEventListener('pointerup', onUp);
+      // pointercancel ends the gesture without a pointerup: without this
+      // the move/up listeners and the body class would leak.
+      document.addEventListener('pointercancel', onUp);
     });
   },
 

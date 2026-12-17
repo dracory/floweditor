@@ -60,7 +60,9 @@ export default {
   },
 
   wirelessPortElement(nodeId, portClass, type) {
-    const node = this.container.querySelector('#' + this.nodeElementId(nodeId));
+    // CSS.escape: node ids are arbitrary strings; unescaped special
+    // characters misparse or throw (see nodeRenderSize in groups.js).
+    const node = this.container.querySelector('#' + CSS.escape(this.nodeElementId(nodeId)));
     if(!node) {
       return null;
     }

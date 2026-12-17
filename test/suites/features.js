@@ -530,4 +530,126 @@ module.exports = async function (browser, B) {
     check(B, 'sem erros (grupos)', p.errors.length === 0, p.errors);
     await p.close();
   } catch (e) { check(B, 'execução', false, e.message); }
+
+  // Grid backdrop: follows drag-pan, resets on changeModule; snap_grid shape
+  try {
+    const p = await page(browser);
+    await p.evaluate(() => {
+      const df = new Drawflow(document.getElementById('d'));
+      df.snap_grid = 20; df.start(); window.df = df;
+    });
+    const shape = await p.evaluate(() => {
+      const keys = Object.keys(df);
+      return { pub: keys.includes('snap_grid'), priv: keys.includes('_snap_grid'), val: df.snap_grid };
+    });
+    check(B, 'snap_grid enumerable, backing field hidden', shape.pub && !shape.priv && shape.val === 20, shape);
+    const bp0 = await p.evaluate(() => df.container.style.backgroundPosition);
+    const box = await p.locator('#d').boundingBox();
+    await p.mouse.move(box.x + 900, box.y + 650);
+    await p.mouse.down();
+    await p.mouse.move(box.x + 900 + 53, box.y + 650 + 37, { steps: 4 }); // pan 53/37px: not grid multiples
+    await p.mouse.up();
+    const r1 = await p.evaluate(() => {
+      const bp = df.container.style.backgroundPosition.split(' ').map(parseFloat);
+      return { bp, x: df.canvas_x, y: df.canvas_y, size: 20 * df.zoom };
+    });
+    const expectX = r1.x % r1.size, expectY = r1.y % r1.size;
+    check(B, 'grid follows drag-pan', r1.x !== 0 && r1.bp.join() !== bp0.split(' ').map(parseFloat).join() && Math.abs(r1.bp[0] - expectX) < 1 && Math.abs(r1.bp[1] - expectY) < 1, { bp: r1.bp, expectX, expectY });
+    const r2 = await p.evaluate(() => {
+      const before = df.container.style.backgroundPosition.split(' ').map(parseFloat);
+      df.addModule('Other'); df.changeModule('Other');
+      return { before, bp: df.container.style.backgroundPosition.split(' ').map(parseFloat), x: df.canvas_x };
+    });
+    // 'before' must be non-zero (the pan above moved the backdrop) or the
+    // reset assertion is vacuous
+    check(B, 'grid resets on changeModule', r2.x === 0 && (r2.before[0] !== 0 || r2.before[1] !== 0) && Math.abs(r2.bp[0]) < 1 && Math.abs(r2.bp[1]) < 1, r2);
+    check(B, 'sem erros (grade)', p.errors.length === 0, p.errors);
+    await p.close();
+  } catch (e) { check(B, 'execução', false, e.message.split('\n')[0]); }
+
+  // Group drag: pointercancel cleans up the body class and the listeners
+  try {
+    const p = await page(browser);
+    await p.evaluate(() => {
+      const df = new Drawflow(document.getElementById('d')); df.start(); window.df = df;
+      df.addNode('a', 1, 1, 100, 100, 'a', {}, 'A');
+      df.addNode('b', 1, 1, 500, 100, 'b', {}, 'B');
+      window.gid = df.addGroup('g1', [1, 2]);
+    });
+    const lb = await p.locator('.drawflow-group-label').boundingBox();
+    await p.mouse.move(lb.x + 20, lb.y + 8);
+    await p.mouse.down();
+    await p.mouse.move(lb.x + 60, lb.y + 8, { steps: 4 }); // drag in flight: body class on
+    const during = await p.evaluate(() => ({
+      cls: document.body.classList.contains('drawflow-group-dragging'),
+      x: df.getNodeFromId(1).pos_x
+    }));
+    // cancel the gesture instead of releasing it
+    await p.evaluate(() => document.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true })));
+    await p.mouse.move(lb.x + 160, lb.y + 8, { steps: 3 }); // listeners gone: this must not move the members
+    await p.mouse.up();
+    const after = await p.evaluate(() => ({
+      cls: document.body.classList.contains('drawflow-group-dragging'),
+      x: df.getNodeFromId(1).pos_x
+    }));
+    check(B, 'group drag cancel: body class cleaned', during.cls && !after.cls, { during, after });
+    check(B, 'group drag cancel: move listeners removed', after.x === during.x, { during, after });
+    check(B, 'sem erros (cancelamento)', p.errors.length === 0, p.errors);
+    await p.close();
+  } catch (e) { check(B, 'execução', false, e.message.split('\n')[0]); }
+
+  // Group measurement with dotted node ids ('a.b'): a naive '#node-a.b'
+  // selector parses as id+class and matches nothing, silently falling back
+  // to the phantom 200px width. Escaped, it must measure the real element.
+  // (Whitespace ids are out of scope: node ids are encoded into class
+  // names across the library, and a class token cannot contain spaces.)
+  try {
+    const p = await page(browser);
+    const r = await p.evaluate(() => {
+      const df = new Drawflow(document.getElementById('d')); df.start(); window.df = df;
+      df.import({ drawflow: { Home: { data: {
+        'a.b': node('a.b', {}, {}, 100, 100),
+        'c.d': node('c.d', {}, {}, 400, 100)
+      }}}});
+      let err = null, gid = null;
+      try { gid = df.addGroup('g1', ['a.b', 'c.d']); } catch (e) { err = e.message; }
+      if (err) return { err };
+      const g = df.getGroupFromId(gid);
+      const b = df.groupBounds(g);
+      const el = document.getElementById('node-c.d');
+      const measured = 400 + el.offsetWidth + 24;
+      return { err, right: b.x + b.w, measured, phantom: 400 + 200 + 24 };
+    });
+    check(B, 'group measurement escapes dotted ids', !r.err && Math.abs(r.right - r.measured) < 2 && Math.abs(r.right - r.phantom) > 20, r);
+    check(B, 'sem erros (ids com ponto)', p.errors.length === 0, p.errors);
+    await p.close();
+  } catch (e) { check(B, 'execução', false, e.message.split('\n')[0]); }
+
+  // Two editors on one page share numeric node ids: group measurement must
+  // read THIS editor's DOM, not the first matching element in the document
+  try {
+    const p = await page(browser, '<div id="a" style="width:1000px;height:300px;position:relative"></div><div id="b" style="width:1000px;height:300px;position:relative"></div>');
+    const r = await p.evaluate(() => {
+      const dfA = new Drawflow(document.getElementById('a')); dfA.start();
+      const dfB = new Drawflow(document.getElementById('b')); dfB.start(); window.dfB = dfB;
+      dfA.addNode('narrow', 1, 1, 100, 100, 'a', {}, 'A');                          // id 1 in editor A, narrow
+      dfB.addNode('wide', 1, 1, 100, 100, 'b', {}, 'B'.repeat(60));                 // id 1 in editor B, wide
+      const gid = dfB.addGroup('g1', [1]);
+      const b = dfB.groupBounds(dfB.getGroupFromId(gid));
+      const wide = document.getElementById('b').querySelector('.drawflow-node').offsetWidth;
+      const narrow = document.getElementById('a').querySelector('.drawflow-node').offsetWidth;
+      return { w: b.w, wide, narrow, same: narrow === wide };
+    });
+    // padding is 24px each side: width = node width + 48
+    check(B, 'group measurement scoped to its own editor', !r.same && Math.abs(r.w - (r.wide + 48)) < 2, r);
+    // dragging B's group must move B's node 1 and leave A's node 1 alone
+    const d = await p.evaluate(() => ({ a: document.querySelector('#a #node-1').style.left, b: document.querySelector('#b #node-1').style.left }));
+    const lb = await p.locator('#b .drawflow-group-label').boundingBox();
+    await p.mouse.move(lb.x + 20, lb.y + 8); await p.mouse.down();
+    await p.mouse.move(lb.x + 80, lb.y + 8, { steps: 4 }); await p.mouse.up();
+    const d2 = await p.evaluate(() => ({ a: document.querySelector('#a #node-1').style.left, b: document.querySelector('#b #node-1').style.left }));
+    check(B, 'group drag in one editor does not move the other editor\'s node', d2.b !== d.b && d2.a === d.a, { before: d, after: d2 });
+    check(B, 'sem erros (dois editores)', p.errors.length === 0, p.errors);
+    await p.close();
+  } catch (e) { check(B, 'execução', false, e.message.split('\n')[0]); }
 };

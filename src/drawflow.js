@@ -94,8 +94,12 @@ export default class Drawflow {
     // Grid size for dragged nodes (0: no grid), and limits { min_x, min_y, max_x, max_y } (any of them).
     // snap_grid is a property: setting it also toggles the dotted canvas
     // grid so users see what nodes snap to (Node-RED style).
-    this._snap_grid = 0;
+    Object.defineProperty(this, '_snap_grid', {
+      enumerable: false, writable: true, configurable: true, value: 0
+    });
     Object.defineProperty(this, 'snap_grid', {
+      enumerable: true,
+      configurable: true,
       get: () => this._snap_grid,
       set: (v) => { this._snap_grid = v; this.updateGrid(); }
     });

@@ -93,6 +93,9 @@ export default {
     this.zoom_last_value = 1;
     this.precanvas.style.transform = '';
     this.import(this.drawflow, false);
+    // Pan/zoom reset bypasses setCanvasPosition/zoom_refresh — refresh
+    // the dotted grid backdrop or it keeps the previous module's offset.
+    this.updateGrid();
     this.dispatch('moduleChanged', name);
   },
 

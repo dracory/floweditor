@@ -23,6 +23,13 @@
   any transform-origin.
 - **Edge auto-pan** — dragging a node or wire near the container edge pans
   the canvas (`autoPanEdgeMargin`, `autoPanSpeed`, `autoPanMode`).
+- **Switchable interaction model** — `editor.interaction_mode`: `'pan'`
+  (default, classic) pans on left-drag and zooms on wheel; `'select'`
+  (Node-RED) lassos on left-drag, pans on middle- or Shift+left-drag,
+  scrolls the canvas on wheel (Shift+wheel horizontally) and zooms only on
+  Ctrl+wheel. Read at event time, so it flips live. The lasso selects into
+  the multiselection, so `'select'` mode wants `editor.multiselect = true`
+  — without it left-drag falls back to panning.
 - **Minimap addon** (`dist/drawflow-minimap.min.js`) — viewport rectangle,
   click/drag navigation, and a visibility API (`show`/`hide`/`toggle`,
   `visible` option) so consumers can wire their own toggle.
@@ -60,6 +67,13 @@
   `drawflow.min.css`.
 - **CSS variable theming** — node/connection/minimap colors read
   `--drawflow-*` tokens, so dark/light themes are pure CSS.
+- **Node-RED visual parity (changed upstream defaults)** — unlike upstream
+  Drawflow, nodes size to their content instead of a fixed 160px width
+  (100px floor), card headers use Node-RED's 13px label size, and wire
+  curves cap their control-point offset at `curvature * 100px` with
+  shallower backward routing (`backward_offset` 40, `backward_depth` 30)
+  so long feedback wires no longer sweep wide circles. Hosts upgrading
+  from upstream will see tighter wires and content-sized nodes.
 
 ### Modules and metadata
 - **Module meta** — `setModuleMeta`/`getModuleMeta` attach role, label,

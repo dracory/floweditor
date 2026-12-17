@@ -5,7 +5,9 @@ export default {
   },
 
   selectNode(id) {
-    const node = this.container.querySelector('#' + this.nodeElementId(id));
+    // CSS.escape: node ids are arbitrary strings; unescaped special
+    // characters misparse or throw (see nodeRenderSize in groups.js).
+    const node = this.container.querySelector('#' + CSS.escape(this.nodeElementId(id)));
     if(!node) {
       return false;
     }

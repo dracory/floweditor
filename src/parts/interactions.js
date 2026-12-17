@@ -285,6 +285,9 @@ export default {
       y = this.canvas_y + (-(this.pos_y - e_pos_y))
       this.dispatch('translate', { x: x, y: y});
       this.precanvas.style.transform = "translate("+x+"px, "+y+"px) scale("+this.zoom+")";
+      // The dotted grid tracks pan; transform writes here bypass
+      // setCanvasPosition, so the backdrop must be refreshed explicitly.
+      this.updateGrid();
     }
     if(this.drag) {
       e.preventDefault();
