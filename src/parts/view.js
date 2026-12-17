@@ -73,6 +73,12 @@ export default {
     this.updateGrid();
   },
 
+  // Pointer moves can outpace frames: coalesce grid redraws to one per frame
+  scheduleGrid() {
+    if (this._gridFrame) return;
+    this._gridFrame = requestAnimationFrame(() => { this._gridFrame = null; this.updateGrid(); });
+  },
+
   // Dotted background grid (Node-RED style), enabled by snap_grid > 0.
   // The dots live in canvas space: size scales with zoom and the origin
   // tracks the pan, so a node dropped on a dot stays on a dot at any
@@ -207,7 +213,7 @@ export default {
   },
 
   centerNode(id) {
-    const node = this.container.querySelector('#' + this.nodeElementId(id));
+    const node = this.container.querySelector('#' + CSS.escape(this.nodeElementId(id)));
     if(node) {
       const data = this.getNodeFromId(id);
       this.centerCanvasOn(data.pos_x + node.offsetWidth / 2, data.pos_y + node.offsetHeight / 2);

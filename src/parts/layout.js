@@ -17,7 +17,7 @@ export default {
     graph.setDefaultEdgeLabel(() => ({}));
     const ids = Object.keys(data);
     ids.forEach(id => {
-      const ele = this.container.querySelector('#node-' + id);
+      const ele = this.container.querySelector('#' + CSS.escape('node-' + id));
       graph.setNode(id, { width: ele && ele.offsetWidth || 1, height: ele && ele.offsetHeight || 1 });
     });
     // Edges in the order of the outputs (output_1 before output_2), so their targets keep that order

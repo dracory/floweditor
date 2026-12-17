@@ -141,22 +141,22 @@ export default {
     let precanvasHeightZoom = precanvas.clientHeight / (precanvas.clientHeight * zoom);
     precanvasHeightZoom = precanvasHeightZoom || 0;
 
-    const elemsOut = container.querySelectorAll(`.${idSearchOut}`);
+    const elemsOut = container.querySelectorAll(`.${CSS.escape(idSearchOut)}`);
 
     Object.keys(elemsOut).map(function(item, index) {
       if(elemsOut[item].querySelector('.point') === null) {
 
-        var elemtsearchId_out = container.querySelector(`#${id}`);
+        var elemtsearchId_out = container.querySelector(`#${CSS.escape(id)}`);
 
         var id_search = elemsOut[item].classList[1].replace('node_in_', '');
-        var elemtsearchId = container.querySelector(`#${id_search}`);
+        var elemtsearchId = container.querySelector(`#${CSS.escape(id_search)}`);
 
-        var elemtsearch = elemtsearchId.querySelectorAll('.'+elemsOut[item].classList[4])[0]
+        var elemtsearch = elemtsearchId.querySelectorAll('.'+CSS.escape(elemsOut[item].classList[4]))[0]
 
         var eX = elemtsearch.offsetWidth/2 + (elemtsearch.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom;
         var eY = elemtsearch.offsetHeight/2 + (elemtsearch.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom;
 
-        var elemtsearchOut = elemtsearchId_out.querySelectorAll('.'+elemsOut[item].classList[3])[0]
+        var elemtsearchOut = elemtsearchId_out.querySelectorAll('.'+CSS.escape(elemsOut[item].classList[3]))[0]
 
         var line_x =  elemtsearchOut.offsetWidth/2 + (elemtsearchOut.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom;
         var line_y =  elemtsearchOut.offsetHeight/2 + (elemtsearchOut.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom;
@@ -173,13 +173,13 @@ export default {
         points.forEach((item, i) => {
           if(i === 0 && ((points.length -1) === 0)) {
 
-            var elemtsearchId_out = container.querySelector(`#${id}`);
+            var elemtsearchId_out = container.querySelector(`#${CSS.escape(id)}`);
             var elemtsearch = item;
 
             var eX =  (elemtsearch.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom + rerouteWidth;
             var eY =  (elemtsearch.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom + rerouteWidth;
 
-            var elemtsearchOut = elemtsearchId_out.querySelectorAll('.'+item.parentElement.classList[3])[0]
+            var elemtsearchOut = elemtsearchId_out.querySelectorAll('.'+CSS.escape(item.parentElement.classList[3]))[0]
             var line_x =  elemtsearchOut.offsetWidth/2 + (elemtsearchOut.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom;
             var line_y =  elemtsearchOut.offsetHeight/2 + (elemtsearchOut.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom;
             var x = eX;
@@ -191,10 +191,10 @@ export default {
 
             var elemtsearchId_out = item;
             var id_search = item.parentElement.classList[1].replace('node_in_', '');
-            var elemtsearchId = container.querySelector(`#${id_search}`);
-            var elemtsearch = elemtsearchId.querySelectorAll('.'+item.parentElement.classList[4])[0]
+            var elemtsearchId = container.querySelector(`#${CSS.escape(id_search)}`);
+            var elemtsearch = elemtsearchId.querySelectorAll('.'+CSS.escape(item.parentElement.classList[4]))[0]
 
-            var elemtsearchIn = elemtsearchId.querySelectorAll('.'+item.parentElement.classList[4])[0]
+            var elemtsearchIn = elemtsearchId.querySelectorAll('.'+CSS.escape(item.parentElement.classList[4]))[0]
             var eX =  elemtsearchIn.offsetWidth/2 + (elemtsearchIn.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom;
             var eY =  elemtsearchIn.offsetHeight/2 + (elemtsearchIn.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom;
 
@@ -210,13 +210,13 @@ export default {
 
           } else if(i === 0) {
 
-            var elemtsearchId_out = container.querySelector(`#${id}`);
+            var elemtsearchId_out = container.querySelector(`#${CSS.escape(id)}`);
             var elemtsearch = item;
 
             var eX = (elemtsearch.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom + rerouteWidth;
             var eY = (elemtsearch.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom + rerouteWidth;
 
-            var elemtsearchOut = elemtsearchId_out.querySelectorAll('.'+item.parentElement.classList[3])[0]
+            var elemtsearchOut = elemtsearchId_out.querySelectorAll('.'+CSS.escape(item.parentElement.classList[3]))[0]
             var line_x =  elemtsearchOut.offsetWidth/2 + (elemtsearchOut.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom;
             var line_y =  elemtsearchOut.offsetHeight/2 + (elemtsearchOut.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom;
 
@@ -247,10 +247,10 @@ export default {
             var elemtsearchId_out = item;
 
             var id_search = item.parentElement.classList[1].replace('node_in_', '');
-            var elemtsearchId = container.querySelector(`#${id_search}`);
-            var elemtsearch = elemtsearchId.querySelectorAll('.'+item.parentElement.classList[4])[0]
+            var elemtsearchId = container.querySelector(`#${CSS.escape(id_search)}`);
+            var elemtsearch = elemtsearchId.querySelectorAll('.'+CSS.escape(item.parentElement.classList[4]))[0]
 
-            var elemtsearchIn = elemtsearchId.querySelectorAll('.'+item.parentElement.classList[4])[0]
+            var elemtsearchIn = elemtsearchId.querySelectorAll('.'+CSS.escape(item.parentElement.classList[4]))[0]
             var eX =  elemtsearchIn.offsetWidth/2 + (elemtsearchIn.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom;
             var eY =  elemtsearchIn.offsetHeight/2 + (elemtsearchIn.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom;
             var line_x = (elemtsearchId_out.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * (precanvas.clientWidth / (precanvas.clientWidth * zoom)) + rerouteWidth;
@@ -291,20 +291,20 @@ export default {
       }
     })
 
-    const elems = container.querySelectorAll(`.${idSearch}`);
+    const elems = container.querySelectorAll(`.${CSS.escape(idSearch)}`);
     Object.keys(elems).map(function(item, index) {
 
       if(elems[item].querySelector('.point') === null) {
-        var elemtsearchId_in = container.querySelector(`#${id}`);
+        var elemtsearchId_in = container.querySelector(`#${CSS.escape(id)}`);
 
         var id_search = elems[item].classList[2].replace('node_out_', '');
-        var elemtsearchId = container.querySelector(`#${id_search}`);
-        var elemtsearch = elemtsearchId.querySelectorAll('.'+elems[item].classList[3])[0]
+        var elemtsearchId = container.querySelector(`#${CSS.escape(id_search)}`);
+        var elemtsearch = elemtsearchId.querySelectorAll('.'+CSS.escape(elems[item].classList[3]))[0]
 
         var line_x = elemtsearch.offsetWidth/2 + (elemtsearch.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom;
         var line_y = elemtsearch.offsetHeight/2 + (elemtsearch.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom;
 
-        var elemtsearchId_in = elemtsearchId_in.querySelectorAll('.'+elems[item].classList[4])[0]
+        var elemtsearchId_in = elemtsearchId_in.querySelectorAll('.'+CSS.escape(elems[item].classList[4]))[0]
         var x = elemtsearchId_in.offsetWidth/2 + (elemtsearchId_in.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom;
         var y = elemtsearchId_in.offsetHeight/2 + (elemtsearchId_in.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom;
 
@@ -320,10 +320,10 @@ export default {
 
             var elemtsearchId_out = item;
             var id_search = item.parentElement.classList[2].replace('node_out_', '');
-            var elemtsearchId = container.querySelector(`#${id_search}`);
-            var elemtsearch = elemtsearchId.querySelectorAll('.'+item.parentElement.classList[3])[0]
+            var elemtsearchId = container.querySelector(`#${CSS.escape(id_search)}`);
+            var elemtsearch = elemtsearchId.querySelectorAll('.'+CSS.escape(item.parentElement.classList[3]))[0]
 
-            var elemtsearchOut = elemtsearchId.querySelectorAll('.'+item.parentElement.classList[3])[0]
+            var elemtsearchOut = elemtsearchId.querySelectorAll('.'+CSS.escape(item.parentElement.classList[3]))[0]
             var line_x =  elemtsearchOut.offsetWidth/2 + (elemtsearchOut.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom;
             var line_y =  elemtsearchOut.offsetHeight/2 + (elemtsearchOut.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom;
 
@@ -336,13 +336,13 @@ export default {
             linecurve += lineCurveSearch;
             reoute_fix.push(lineCurveSearch);
 
-            var elemtsearchId_out = container.querySelector(`#${id}`);
+            var elemtsearchId_out = container.querySelector(`#${CSS.escape(id)}`);
             var elemtsearch = item;
 
             var line_x = (elemtsearch.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom + rerouteWidth;
             var line_y = (elemtsearch.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom +rerouteWidth;
 
-            var elemtsearchIn = elemtsearchId_out.querySelectorAll('.'+item.parentElement.classList[4])[0]
+            var elemtsearchIn = elemtsearchId_out.querySelectorAll('.'+CSS.escape(item.parentElement.classList[4]))[0]
             var eX =  elemtsearchIn.offsetWidth/2 + (elemtsearchIn.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom;
             var eY =  elemtsearchIn.offsetHeight/2 + (elemtsearchIn.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom;
 
@@ -357,9 +357,9 @@ export default {
             // FIRST
             var elemtsearchId_out = item;
             var id_search = item.parentElement.classList[2].replace('node_out_', '');
-            var elemtsearchId = container.querySelector(`#${id_search}`);
-            var elemtsearch = elemtsearchId.querySelectorAll('.'+item.parentElement.classList[3])[0]
-            var elemtsearchOut = elemtsearchId.querySelectorAll('.'+item.parentElement.classList[3])[0]
+            var elemtsearchId = container.querySelector(`#${CSS.escape(id_search)}`);
+            var elemtsearch = elemtsearchId.querySelectorAll('.'+CSS.escape(item.parentElement.classList[3]))[0]
+            var elemtsearchOut = elemtsearchId.querySelectorAll('.'+CSS.escape(item.parentElement.classList[3]))[0]
             var line_x =  elemtsearchOut.offsetWidth/2 + (elemtsearchOut.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom;
             var line_y =  elemtsearchOut.offsetHeight/2 + (elemtsearchOut.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom;
 
@@ -392,10 +392,10 @@ export default {
             var elemtsearchId_out = item;
 
             var id_search = item.parentElement.classList[1].replace('node_in_', '');
-            var elemtsearchId = container.querySelector(`#${id_search}`);
-            var elemtsearch = elemtsearchId.querySelectorAll('.'+item.parentElement.classList[4])[0]
+            var elemtsearchId = container.querySelector(`#${CSS.escape(id_search)}`);
+            var elemtsearch = elemtsearchId.querySelectorAll('.'+CSS.escape(item.parentElement.classList[4]))[0]
 
-            var elemtsearchIn = elemtsearchId.querySelectorAll('.'+item.parentElement.classList[4])[0]
+            var elemtsearchIn = elemtsearchId.querySelectorAll('.'+CSS.escape(item.parentElement.classList[4]))[0]
             var eX =  elemtsearchIn.offsetWidth/2 + (elemtsearchIn.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom;
             var eY =  elemtsearchIn.offsetHeight/2 + (elemtsearchIn.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom;
 
@@ -558,7 +558,7 @@ export default {
 
         if(this.module === nodeOneModule) {
           // In same module with view. Wireless (signal) connections have no svg element.
-          const ele = this.container.querySelector('.connection.node_in_node-'+id_input+'.node_out_node-'+id_output+'.'+output_class+'.'+input_class);
+          const ele = this.container.querySelector('.connection.node_in_' + CSS.escape('node-' + id_input) + '.node_out_' + CSS.escape('node-' + id_output) + '.' + output_class + '.' + input_class);
           if(ele) {
             ele.remove();
           }
@@ -579,7 +579,7 @@ export default {
 
   removeConnectionNodeId(id) {
     id = this.nodeElementId(id);
-    const elems = this.container.querySelectorAll(`.node_out_${id}, .node_in_${id}`);
+    const elems = this.container.querySelectorAll(`.node_out_${CSS.escape(id)}, .node_in_${CSS.escape(id)}`);
     for(var i = elems.length-1; i >= 0; i--) {
       var listclass = elems[i].classList;
       elems[i].remove();

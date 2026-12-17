@@ -33,7 +33,7 @@ export default {
     dataNode.pos_x = pos_x;
     dataNode.pos_y = pos_y;
     if(this.module === moduleName) {
-      var node = this.container.querySelector('#node-'+id);
+      var node = this.container.querySelector('#' + CSS.escape('node-' + id));
       node.style.left = pos_x + "px";
       node.style.top = pos_y + "px";
       this.updateConnectionNodes('node-'+id);
@@ -80,7 +80,7 @@ export default {
     }
     node.html = html;
     if(this.module === moduleName) {
-      this.container.querySelector('#node-' + id + ' .drawflow_content_node').innerHTML = this.nodeHtml(html);
+      this.container.querySelector('#' + CSS.escape('node-' + id) + ' .drawflow_content_node').innerHTML = this.nodeHtml(html);
       this.updateNodeDataFromId(id, node.data);
       this.updateConnectionNodes('node-' + id);
     }
@@ -396,7 +396,7 @@ export default {
     var moduleName = this.getModuleFromNodeId(id)
     this.drawflow.drawflow[moduleName].data[id].data = data;
     if(this.module === moduleName) {
-      const content = this.container.querySelector('#node-'+id);
+      const content = this.container.querySelector('#' + CSS.escape('node-' + id));
 
       Object.entries(data).forEach(function (key, value) {
         if(typeof key[1] === "object") {
@@ -446,7 +446,7 @@ export default {
     this.removeConnectionNodeId(id);
     var moduleName = this.getModuleFromNodeId(id.slice(5))
     if(this.module === moduleName) {
-      const node = this.container.querySelector(`#${id}`);
+      const node = this.container.querySelector(`#${CSS.escape(id)}`);
       if(this.resize_observer) {
         this.resize_observer.unobserve(node);
       }
@@ -475,7 +475,7 @@ export default {
       delete this.drawflow.drawflow[moduleName].data[id].locked;
     }
     if(this.module === moduleName) {
-      this.container.querySelector('#node-'+id).classList.toggle('locked', locked);
+      this.container.querySelector('#' + CSS.escape('node-' + id)).classList.toggle('locked', locked);
     }
     this.dispatch('nodeLocked', { id: id, locked: locked });
   },

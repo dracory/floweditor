@@ -652,4 +652,27 @@ module.exports = async function (browser, B) {
     check(B, 'sem erros (dois editores)', p.errors.length === 0, p.errors);
     await p.close();
   } catch (e) { check(B, 'execução', false, e.message.split('\n')[0]); }
+
+  // Dotted node ids in connection and port code: the wire follows its nodes,
+  // and removing it works (class-token selectors must be escaped)
+  try {
+    const p = await page(browser);
+    const r = await p.evaluate(() => {
+      const df = new Drawflow(document.getElementById('d')); df.start(); window.df = df;
+      df.import({ drawflow: { Home: { data: {
+        'a.b': node('a.b', {}, { output_1: { connections: [{ node: 'c.d', output: 'input_1' }] } }, 100, 100),
+        'c.d': node('c.d', { input_1: { connections: [{ node: 'a.b', input: 'output_1' }] } }, {}, 400, 100)
+      }}}});
+      const pathD = () => (document.querySelector('.connection .main-path') || {}).getAttribute?.('d') || '';
+      const before = pathD();
+      df.setNodePosition('c.d', 500, 300);
+      const moved = pathD();
+      const drawn = document.querySelectorAll('.connection').length;
+      df.removeSingleConnection('a.b', 'c.d', 'output_1', 'input_1');
+      return { drawn, wireMoved: before !== '' && moved !== before, left: document.querySelectorAll('.connection').length };
+    });
+    check(B, 'dotted ids: wire draws, follows its node, and is removable', r.drawn === 1 && r.wireMoved && r.left === 0, r);
+    check(B, 'sem erros (ids com ponto, conexão)', p.errors.length === 0, p.errors);
+    await p.close();
+  } catch (e) { check(B, 'execução', false, e.message.split('\n')[0]); }
 };

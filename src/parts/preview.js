@@ -23,7 +23,7 @@ export default {
     const boxes = {};
     let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
     Object.keys(nodes).forEach(id => {
-      const ele = current ? this.container.querySelector('#node-' + id) : null;
+      const ele = current ? this.container.querySelector('#' + CSS.escape('node-' + id)) : null;
       const box = { x: nodes[id].pos_x, y: nodes[id].pos_y, width: ele ? ele.offsetWidth : (options.nodeWidth || 160), height: ele ? ele.offsetHeight : (options.nodeHeight || 70) };
       boxes[id] = box;
       left = Math.min(left, box.x);

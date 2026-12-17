@@ -10,7 +10,7 @@ export default {
       const input = document.createElement('div');
       input.classList.add("input");
       input.classList.add("input_"+(numInputs+1));
-      const parent = this.container.querySelector('#node-'+id+' .inputs');
+      const parent = this.container.querySelector('#' + CSS.escape('node-' + id)+' .inputs');
       parent.appendChild(input);
       this.updateConnectionNodes('node-'+id);
 
@@ -29,7 +29,7 @@ export default {
       const output = document.createElement('div');
       output.classList.add("output");
       output.classList.add("output_"+(numOutputs+1));
-      const parent = this.container.querySelector('#node-'+id+' .outputs');
+      const parent = this.container.querySelector('#' + CSS.escape('node-' + id)+' .outputs');
       parent.appendChild(output);
       this.updateConnectionNodes('node-'+id);
 
@@ -43,7 +43,7 @@ export default {
     var moduleName = this.getModuleFromNodeId(id)
     const infoNode = this.getNodeFromId(id)
     if(this.module === moduleName) {
-      this.container.querySelector('#node-'+id+' .inputs .input.'+input_class).remove();
+      this.container.querySelector('#' + CSS.escape('node-' + id)+' .inputs .input.'+input_class).remove();
     }
     const removeInputs = [];
     Object.keys(infoNode.inputs[input_class].connections).map(function(key, index) {
@@ -94,7 +94,7 @@ export default {
             const output_id = itemz.output.slice(6);
             if(parseInt(input_class_id) < parseInt(output_id)) {
               if(this.module === moduleName) {
-                const ele = this.container.querySelector(".connection.node_in_node-"+id+".node_out_node-"+itemx.node+"."+itemx.input+".input_"+output_id);
+                const ele = this.container.querySelector(".connection.node_in_"+CSS.escape("node-"+id)+".node_out_"+CSS.escape("node-"+itemx.node)+"."+itemx.input+".input_"+output_id);
                 ele.classList.remove('input_'+output_id);
                 ele.classList.add('input_'+(output_id-1));
               }
@@ -115,7 +115,7 @@ export default {
     var moduleName = this.getModuleFromNodeId(id)
     const infoNode = this.getNodeFromId(id)
     if(this.module === moduleName) {
-      this.container.querySelector('#node-'+id+' .outputs .output.'+output_class).remove();
+      this.container.querySelector('#' + CSS.escape('node-' + id)+' .outputs .output.'+output_class).remove();
     }
     const removeOutputs = [];
     Object.keys(infoNode.outputs[output_class].connections).map(function(key, index) {
@@ -167,7 +167,7 @@ export default {
             if(parseInt(output_class_id) < parseInt(input_id)) {
               if(this.module === moduleName) {
 
-                const ele = this.container.querySelector(".connection.node_in_node-"+itemx.node+".node_out_node-"+id+".output_"+input_id+"."+itemx.output);
+                const ele = this.container.querySelector(".connection.node_in_"+CSS.escape("node-"+itemx.node)+".node_out_"+CSS.escape("node-"+id)+".output_"+input_id+"."+itemx.output);
                 ele.classList.remove('output_'+input_id);
                 ele.classList.remove(itemx.output);
                 ele.classList.add('output_'+(input_id-1));

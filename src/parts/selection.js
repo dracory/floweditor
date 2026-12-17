@@ -21,7 +21,7 @@ export default {
 
   clearSelection() {
     this.selected_nodes.forEach(id => {
-      const node = this.container.querySelector('#node-' + id);
+      const node = this.container.querySelector('#' + CSS.escape('node-' + id));
       if(node) {
         node.classList.remove('multiselected');
       }
@@ -44,7 +44,7 @@ export default {
     this.clearSelection();
     ids.forEach(id => {
       id = this.nodeKey(id);
-      const node = this.container.querySelector('#node-' + id);
+      const node = this.container.querySelector('#' + CSS.escape('node-' + id));
       if(node) {
         this.selected_nodes.push(id);
         node.classList.add('multiselected');
@@ -105,7 +105,7 @@ export default {
   // Positions are kept unconstrained while dragging, so the grid does not swallow small moves
   dragNodes(x, y) {
     this.nodesToDrag().forEach(id => {
-      const node = this.container.querySelector('#node-' + id);
+      const node = this.container.querySelector('#' + CSS.escape('node-' + id));
       const origin = this.drag_origin[id] || (this.drag_origin[id] = { x: node.offsetLeft, y: node.offsetTop });
       origin.x -= x;
       origin.y -= y;

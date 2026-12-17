@@ -20,7 +20,7 @@ export default {
     } else {
       connection.label = String(text);
     }
-    const ele = this.container.querySelector('.connection.node_in_' + this.nodeElementId(id_input) + '.node_out_' + this.nodeElementId(id_output) + '.' + output_class + '.' + input_class);
+    const ele = this.container.querySelector('.connection.node_in_' + CSS.escape(this.nodeElementId(id_input)) + '.node_out_' + CSS.escape(this.nodeElementId(id_output)) + '.' + output_class + '.' + input_class);
     if(ele) {
       this.updateConnectionLabel(ele);
     }

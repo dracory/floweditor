@@ -286,8 +286,8 @@ export default {
       this.dispatch('translate', { x: x, y: y});
       this.precanvas.style.transform = "translate("+x+"px, "+y+"px) scale("+this.zoom+")";
       // The dotted grid tracks pan; transform writes here bypass
-      // setCanvasPosition, so the backdrop must be refreshed explicitly.
-      this.updateGrid();
+      // setCanvasPosition, so the backdrop is refreshed once per frame.
+      this.scheduleGrid();
     }
     if(this.drag) {
       e.preventDefault();
@@ -393,6 +393,8 @@ export default {
       this.canvas_x = this.canvas_x + (-(this.pos_x - e_pos_x));
       this.canvas_y = this.canvas_y + (-(this.pos_y - e_pos_y));
       this.editor_selected = false;
+      // Final position is never left to a pending frame
+      this.updateGrid();
     }
     if(this.connection === true) {
       this.setConnectionTarget(null);
@@ -422,7 +424,7 @@ export default {
 
         if(output_id !== input_id && input_class !== false && output_class !== false) {
 
-          if(this.container.querySelectorAll('.connection.node_in_'+input_id+'.node_out_'+output_id+'.'+output_class+'.'+input_class).length === 0
+          if(this.container.querySelectorAll('.connection.node_in_'+CSS.escape(input_id)+'.node_out_'+CSS.escape(output_id)+'.'+output_class+'.'+input_class).length === 0
             && this.validateConnection(output_id.slice(5), input_id.slice(5), output_class, input_class)) {
           // Conection no exist save connection
 

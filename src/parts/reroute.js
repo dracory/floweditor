@@ -118,7 +118,7 @@ export default {
 
   // Rebuilds the paths and points of one connection from its data
   redrawReroutePoints(id_output, id_input, output_class, input_class, points) {
-    const ele = this.container.querySelector('.connection.node_in_node-' + id_input + '.node_out_node-' + id_output + '.' + output_class + '.' + input_class);
+    const ele = this.container.querySelector('.connection.node_in_' + CSS.escape('node-' + id_input) + '.node_out_' + CSS.escape('node-' + id_output) + '.' + output_class + '.' + input_class);
     if(!ele) {
       return;
     }
@@ -154,7 +154,7 @@ export default {
           points.forEach((item, i) => {
             const input_id = dataNode.outputs[output_item].connections[input_item].node;
             const input_class = dataNode.outputs[output_item].connections[input_item].output;
-            const ele = container.querySelector('.connection.node_in_node-'+input_id+'.node_out_node-'+dataNode.id+'.'+output_item+'.'+input_class);
+            const ele = container.querySelector('.connection.node_in_'+CSS.escape('node-'+input_id)+'.node_out_'+CSS.escape('node-'+dataNode.id)+'.'+output_item+'.'+input_class);
 
             if(reroute_fix_curvature) {
               if(i === 0) {
